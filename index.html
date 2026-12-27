@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avenir Verte</title>
+<meta name="claude:search" content="Prototype d’application de recyclage des bouteilles en plastique. On crée un compte, on saisit un code, on gagne des points et on les échange contre des cadeaux.">
+<style>
+:root{--bg:#eef6f8;--card:#fff;--ink:#0d2b3e;--blue:#0967a8;--sun:#ffd23f;--line:#c5dbe3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1d29;--card:#132c3c;--ink:#e8f4f8;--blue:#3aa0db;--line:#2b4a5c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1d29;--card:#132c3c;--ink:#e8f4f8;--blue:#3aa0db;--line:#2b4a5c;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1.25rem}
+h1{font-size:2.2rem;margin:.5rem 0;line-height:1.1}h2{font-size:1.15rem;margin:1.6rem 0 .5rem}
+input,select,button{font:inherit;width:100%;padding:.75rem;border-radius:.6rem;margin:.3rem 0;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+button{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+button.alt{background:none;color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+.score{background:var(--sun);color:#0d2b3e;border-radius:1.5rem 1.5rem .4rem .4rem;padding:1.2rem;text-align:center}
+.score b{display:block;font-size:4rem;line-height:1}
+.item{display:flex;gap:.8rem;align-items:center;border-bottom:1px solid var(--line);padding:.4rem 0}
+.item span{flex:1}.item button{width:auto}
+#msg{min-height:1.5em;font-weight:700}[hidden]{display:none}
+nav{display:flex;gap:.3rem}nav button{font-size:.8rem;padding:.5rem .2rem}a{color:var(--blue)}
+summary{cursor:pointer;font-weight:700;padding:.6rem 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Avenir Verte ♻️</h1>
+<p id="msg" role="status"></p>
+<section id="auth">
+<details><summary>⚙️ Paramètres</summary><label>Langue / اللغة<select class="lang"><option value="fr">Français</option><option value="ar">العربية</option></select></label><h2>Comment utiliser l’application ?</h2>
+<ol><li>Trouvez une poubelle sur la carte de la première page.</li><li>Créez un compte ou connectez-vous.</li><li>Déposez votre bouteille dans la poubelle de collecte.</li><li>Entrez le code dans « Accueil » (essai : TN-1001 à TN-1010).</li><li>Échangez vos points dans la boutique.</li><li>Consultez le classement de votre région.</li></ol><p>Une fois connecté, vous pouvez modifier votre adresse, votre région et votre code secret.</p></details>
+<p>Jetez vos bouteilles, gagnez des points, gardez le pays propre.</p>
+<h2>Carte des poubelles</h2><p>Emplacements d’exemple, à remplacer par les vraies poubelles.</p><iframe id="carte" title="Carte des poubelles" style="width:100%;height:300px;border:0" loading="lazy" src="https://www.google.com/maps?q=Tunis&output=embed"></iframe><div id="bins"></div>
+<h2>Connexion</h2>
+<input id="name" placeholder="Nom d’utilisateur" aria-label="Nom d’utilisateur">
+<input id="pin" type="password" inputmode="numeric" placeholder="Code secret (4 chiffres)" aria-label="Code secret">
+<button id="login">Se connecter</button>
+<h2>Pour créer un compte</h2>
+<input id="adresse" placeholder="Votre adresse" aria-label="Adresse">
+<input id="pays" value="Tunisie" aria-label="Pays">
+<select id="region" aria-label="Région"><option value="">Choisissez votre région</option><option>Ariana</option><option>Béja</option><option>Ben Arous</option><option>Bizerte</option><option>Gabès</option><option>Gafsa</option><option>Jendouba</option><option>Kairouan</option><option>Kasserine</option><option>Kébili</option><option>Le Kef</option><option>Mahdia</option><option>La Manouba</option><option>Médenine</option><option>Monastir</option><option>Nabeul</option><option>Sfax</option><option>Sidi Bouzid</option><option>Siliana</option><option>Sousse</option><option>Tataouine</option><option>Tozeur</option><option>Tunis</option><option>Zaghouan</option></select>
+<button id="signup" class="alt">Créer un compte</button>
+</section>
+<section id="app" hidden>
+<div class="score"><span id="who"></span><b id="pts">0</b>points</div>
+<nav><button data-v="home">Accueil</button><button data-v="rank">Classement</button><button data-v="set">Paramètres</button></nav>
+<div id="v-home">
+<h2>Entrer le code de la poubelle</h2>
+<input id="code" placeholder="Ex. TN-1001" aria-label="Code">
+<button id="add">Valider le code</button>
+<p>Codes d’essai : TN-1001 à TN-1010 (10 points chacun).</p>
+<h2>Boutique</h2>
+<div id="shop"></div>
+<h2>Historique</h2>
+<div id="hist"></div>
+</div>
+<div id="v-rank" hidden><h2>Meilleur de chaque région</h2><div id="best"></div></div>
+<div id="v-set" hidden><h2>Paramètres</h2><label>Langue / اللغة<select class="lang"><option value="fr">Français</option><option value="ar">العربية</option></select></label><h2>Comment utiliser l’application ?</h2>
+<ol><li>Trouvez une poubelle sur la carte de la première page.</li><li>Créez un compte ou connectez-vous.</li><li>Déposez votre bouteille dans la poubelle de collecte.</li><li>Entrez le code dans « Accueil » (essai : TN-1001 à TN-1010).</li><li>Échangez vos points dans la boutique.</li><li>Consultez le classement de votre région.</li></ol>
+<input id="s-adr" placeholder="Adresse" aria-label="Adresse"><select id="s-reg" aria-label="Région"></select>
+<input id="s-pin" type="password" inputmode="numeric" placeholder="Nouveau code secret (facultatif)">
+<button id="s-save">Enregistrer</button><button id="s-del" class="alt">Supprimer mon compte</button></div>
+<button id="out" class="alt">Se déconnecter</button>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let db={users:{},used:{}},me=null;
+try{db=JSON.parse(localStorage.getItem('bledi'))||db}catch(e){}
+const save=()=>{try{localStorage.setItem('bledi',JSON.stringify(db))}catch(e){}};
+const say=t=>$('msg').textContent=t;
+const gifts=[['Sac réutilisable',30],['Cahier recyclé',50],['Gourde',80],['Plant d’arbre',100],['Recharge mobile 5 DT',200],['Bon d’achat 10 DT',350]];
+function render(){
+ $('auth').hidden=!!me;$('app').hidden=!me;
+ if(!me)return;
+ const u=db.users[me];
+ $('who').textContent=u.name;$('pts').textContent=u.pts;
+ $('shop').replaceChildren(...gifts.map(([n,p])=>{
+  const d=document.createElement('div');d.className='item';
+  const s=document.createElement('span');s.textContent=n+' : '+p+' points';
+  const b=document.createElement('button');b.textContent='Acheter';b.disabled=u.pts<p;
+  b.onclick=()=>{u.pts-=p;u.hist.unshift('Achat : '+n+' (−'+p+')');save();say(n+' acheté.');render()};
+  d.append(s,b);return d}));
+ $('hist').replaceChildren(...(u.hist.length?u.hist:['Aucune activité. Entrez votre premier code.']).map(t=>{const p=document.createElement('div');p.textContent=t;return p}));
+}
+function auth(create){
+ const name=$('name').value.trim(),pin=$('pin').value,key='u:'+name.toLowerCase();
+ if(!name||!/^\d{4}$/.test(pin))return say('Saisissez un nom et un code de 4 chiffres.');
+ const u=db.users[key];
+ if(create){if(u)return say('Ce nom est déjà pris.');const adresse=$('adresse').value.trim(),pays=$('pays').value.trim(),region=$('region').value;if(!adresse||!pays||!region)return say('Remplissez l’adresse, le pays et la région.');db.users[key]={name,pin,adresse,pays,region,pts:0,hist:[]};save()}
+ else if(!u||u.pin!==pin)return say('Nom ou code secret incorrect.');
+ me=key;$('pin').value='';say('Bienvenue !');render();
+}
+$('login').onclick=()=>auth(false);
+$('signup').onclick=()=>auth(true);
+$('add').onclick=()=>{
+ const c=$('code').value.trim().toUpperCase();
+ if(!/^TN-10(0[1-9]|10)$/.test(c))return say('Code invalide. Vérifiez le code affiché.');
+ if(db.used[c])return say('Ce code a déjà été utilisé.');
+ db.used[c]=me;const u=db.users[me];u.pts+=10;u.hist.unshift('Code '+c+' (+10)');
+ $('code').value='';save();say('+10 points. Merci !');render();
+};
+$('out').onclick=()=>{view('home');me=null;say('');render()};
+
+const view=v=>['home','rank','set'].forEach(x=>$('v-'+x).hidden=x!==v);
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+  const v=b.dataset.v;view(v);say('');
+  if(v==='rank')ranking();
+  if(v==='set'){const u=db.users[me];$('s-adr').value=u.adresse||'';$('s-reg').value=u.region||'';$('s-pin').value=''}
+});
+[...$('region').options].forEach(o=>$('s-reg').add(new Option(o.text,o.value)));
+[['Tunis','Avenue Habib Bourguiba'],['Ariana','Parc Bir Belhassen'],['Sousse','Plage Boujaafar'],['Sfax','Bab Diwan']].forEach(([r,l])=>{
+  const p=document.createElement('p'),a=document.createElement('a');
+  a.textContent=r+' : '+l+' (voir sur la carte)';
+  a.href='#';a.onclick=e=>{e.preventDefault();$('carte').src='https://www.google.com/maps?output=embed&q='+encodeURIComponent(l+', '+r+', Tunisie')};
+  p.append(a);$('bins').append(p);
+});
+function ranking(){
+  const best={};
+  for(const [k,u] of Object.entries(db.users)){
+    const t=Object.values(db.used).filter(x=>x===k).length*10;
+    if(u.region&&t&&(!best[u.region]||t>best[u.region].t))best[u.region]={name:u.name,t};
+  }
+  const rows=Object.entries(best).map(([r,b])=>r+' : '+b.name+' ('+b.t+' points)');
+  $('best').replaceChildren(...(rows.length?rows:['Aucun point pour le moment.']).map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
+}
+$('s-save').onclick=()=>{
+  const u=db.users[me],a=$('s-adr').value.trim(),r=$('s-reg').value,pin=$('s-pin').value;
+  if(!a||!r)return say('Remplissez l’adresse et la région.');
+  if(pin&&!/^\d{4}$/.test(pin))return say('Le code secret doit avoir 4 chiffres.');
+  u.adresse=a;u.region=r;if(pin)u.pin=pin;save();say('Modifications enregistrées.');
+};
+let sure=false;
+$('s-del').onclick=()=>{
+  if(!sure){sure=true;return say('Touchez encore une fois pour supprimer.')}
+  sure=false;delete db.users[me];
+  for(const c in db.used)if(db.used[c]===me)db.used[c]='supprimé';
+  save();me=null;view('home');say('Compte supprimé.');render();
+};
+</script>
+<script>
+const AR=Object.entries({
+'Trouvez une poubelle sur la carte de la première page.':'ابحث عن حاوية في خريطة الصفحة الأولى.',
+'Créez un compte ou connectez-vous.':'أنشئ حسابا أو سجّل الدخول.',
+'Déposez votre bouteille dans la poubelle de collecte.':'ضع القارورة في حاوية التجميع.',
+'Entrez le code dans « Accueil » (essai : TN-1001 à TN-1010).':'أدخل الرمز في «الرئيسية» (للتجربة: TN-1001 إلى TN-1010).',
+'Échangez vos points dans la boutique.':'استبدل نقاطك في المتجر.',
+'Consultez le classement de votre région.':'اطّلع على ترتيب ولايتك.',
+'Comment utiliser l’application ?':'كيف تستعمل التطبيق؟',
+'Une fois connecté, vous pouvez modifier votre adresse, votre région et votre code secret.':'بعد الدخول يمكنك تغيير العنوان والولاية والرمز السري.',
+'Jetez vos bouteilles, gagnez des points, gardez le pays propre.':'ارمِ قواريرك واربح النقاط وحافظ على نظافة البلاد.',
+'Emplacements d’exemple, à remplacer par les vraies poubelles.':'أماكن للمثال، تُعوَّض بالحاويات الحقيقية.',
+'Carte des poubelles':'خريطة الحاويات','(voir sur la carte)':'(شاهد على الخريطة)',
+'Codes d’essai : TN-1001 à TN-1010 (10 points chacun).':'رموز التجربة: TN-1001 إلى TN-1010 (10 نقاط لكل رمز).','Langue / اللغة':'Langue / اللغة','Connexion':'تسجيل الدخول','Se connecter':'دخول','Pour créer un compte':'لإنشاء حساب','Créer un compte':'إنشاء حساب',
+'Nouveau code secret (facultatif)':'رمز سري جديد (اختياري)','Code secret (4 chiffres)':'الرمز السري (4 أرقام)',
+'Nom d’utilisateur':'اسم المستخدم','Votre adresse':'عنوانك','Adresse':'العنوان','Choisissez votre région':'اختر ولايتك',
+'Entrer le code de la poubelle':'أدخل رمز الحاوية','Valider le code':'تأكيد الرمز',
+'Meilleur de chaque région':'الأفضل في كل ولاية','Accueil':'الرئيسية','Classement':'الترتيب','Paramètres':'الإعدادات',
+'Boutique':'المتجر','Historique':'السجل','Acheter':'شراء','Enregistrer':'حفظ','Supprimer mon compte':'حذف حسابي','Se déconnecter':'خروج',
+'Sac réutilisable':'كيس متعدد الاستعمال','Cahier recyclé':'كراس مرسكل','Gourde':'مطرة','Plant d’arbre':'شتلة شجرة','Recharge mobile 5 DT':'شحن هاتف 5 د','Bon d’achat 10 DT':'قسيمة شراء 10 د',
+'Aucune activité.':'لا يوجد نشاط.','Aucun point pour le moment.':'لا توجد نقاط بعد.','Bienvenue !':'مرحبا!','Merci !':'شكرا!',
+'Saisissez un nom et un code de 4 chiffres.':'أدخل اسما ورمزا من 4 أرقام.','Ce nom est déjà pris.':'هذا الاسم مستعمل.',
+'Remplissez l’adresse, le pays et la région.':'أدخل العنوان والبلد والولاية.','Nom ou code secret incorrect.':'الاسم أو الرمز خاطئ.',
+'Code invalide.':'رمز غير صالح.','Ce code a déjà été utilisé.':'هذا الرمز مستعمل.','Modifications enregistrées.':'تم حفظ التغييرات.',
+'Compte supprimé.':'تم حذف الحساب.','Touchez encore une fois pour supprimer.':'اضغط مرة أخرى للحذف.','acheté.':'تم شراؤه.','Achat :':'شراء:','points':'نقطة'
+}).sort((a,b)=>b[0].length-a[0].length);
+let lang='fr';try{lang=localStorage.getItem('lang')||'fr'}catch(e){}
+const tr=t=>lang==='ar'?AR.reduce((x,[f,a])=>x.split(f).join(a),t):t;
+function translate(){
+  const w=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT);
+  for(let n;n=w.nextNode();){
+    if(n.parentElement.closest('#who,.lang'))continue;
+    n.orig??=n.data;n.data=tr(n.orig);
+  }
+  document.querySelectorAll('[placeholder]').forEach(i=>{i.dataset.fr??=i.placeholder;i.placeholder=tr(i.dataset.fr)});
+  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  document.querySelectorAll('.lang').forEach(x=>x.value=lang);
+}
+document.querySelectorAll('#region option,#s-reg option').forEach(o=>o.value=o.value);
+document.querySelectorAll('.lang').forEach(x=>x.onchange=()=>{lang=x.value;try{localStorage.setItem('lang',lang)}catch(e){}translate()});
+new MutationObserver(translate).observe(document.querySelector('main'),{childList:true,subtree:true});
+translate();
+</script>
+</body>
+</html>
